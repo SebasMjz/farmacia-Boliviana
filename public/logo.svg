@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 500" width="500" height="500">
+  <!-- Parte superior izquierda (verde) -->
+  <ellipse cx="190" cy="190" rx="90" ry="120" fill="#A4C639" transform="rotate(-45 190 190)"/>
+  
+  <!-- Parte inferior derecha (verde) -->
+  <ellipse cx="310" cy="310" rx="90" ry="120" fill="#A4C639" transform="rotate(-45 310 310)"/>
+  
+  <!-- Parte superior derecha (azul) -->
+  <ellipse cx="310" cy="190" rx="90" ry="120" fill="#0B8EC1" transform="rotate(45 310 190)"/>
+  
+  <!-- Parte inferior izquierda (azul) -->
+  <ellipse cx="190" cy="310" rx="90" ry="120" fill="#0B8EC1" transform="rotate(45 190 310)"/>
+  
+  <!-- Puntos blancos en el centro -->
+  <circle cx="250" cy="225" r="15" fill="white"/>
+  <circle cx="225" cy="250" r="15" fill="white"/>
+  <circle cx="275" cy="250" r="15" fill="white"/>
+  <circle cx="250" cy="275" r="15" fill="white"/>
+</svg>
