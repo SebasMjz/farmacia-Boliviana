@@ -23,6 +23,9 @@ export default function EntradaProductos() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
+  const [laboratoriosMap, setLaboratoriosMap] = useState<Map<string, string>>(new Map());
+  const [searchMed, setSearchMed] = useState('');
+  const [showMedSelect, setShowMedSelect] = useState(false);
 
   // Datos del lote
   const [loteData, setLoteData] = useState({
@@ -66,6 +69,20 @@ export default function EntradaProductos() {
 
       if (almError) throw almError;
       setAlmacenes((almacenesData || []) as AlmacenConSucursal[]);
+
+      // Cargar laboratorios
+      const { data: laboratoriosData } = await supabase
+        .from('laboratorios')
+        .select('nombre, color')
+        .eq('activo', true);
+
+      if (laboratoriosData) {
+        const labMap = new Map<string, string>();
+        laboratoriosData.forEach((lab: any) => {
+          labMap.set(lab.nombre, lab.color || '#3B82F6');
+        });
+        setLaboratoriosMap(labMap);
+      }
     } catch (err) {
       console.error('Error al cargar datos:', err);
     }
@@ -336,19 +353,59 @@ export default function EntradaProductos() {
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div>
+            <div className="relative">
               <label className="block text-sm font-medium text-gray-700 mb-1">Medicamento *</label>
-              <select
-                value={loteData.medicamento_id}
-                onChange={(e) => setLoteData({ ...loteData, medicamento_id: e.target.value })}
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-transparent"
-                required
+              <div 
+                className="w-full px-3 py-2 border border-gray-300 rounded-lg cursor-pointer flex justify-between items-center bg-white focus:ring-2 focus:ring-emerald-500"
+                onClick={() => setShowMedSelect(!showMedSelect)}
               >
-                <option value="">Seleccione...</option>
-                {medicamentos.map(m => (
-                  <option key={m.id} value={m.id}>{m.nombre_comercial}</option>
-                ))}
-              </select>
+                <span>
+                  {medicamentoSeleccionado ? medicamentoSeleccionado.nombre_comercial : 'Seleccione...'}
+                </span>
+                <span className="text-gray-400 text-xs text-center w-4">▼</span>
+              </div>
+              
+              {showMedSelect && (
+                <div className="absolute z-10 w-full mt-1 bg-white border border-gray-300 rounded-lg shadow-lg max-h-60 overflow-y-auto">
+                  <div className="p-2 sticky top-0 bg-white border-b border-gray-100 z-20">
+                    <input 
+                      type="text" 
+                      placeholder="Buscar medicamento..."
+                      value={searchMed}
+                      onChange={(e) => setSearchMed(e.target.value)}
+                      className="w-full px-2 py-1 text-sm border border-gray-300 rounded focus:ring-2 focus:ring-emerald-500"
+                      onClick={(e) => e.stopPropagation()}
+                    />
+                  </div>
+                  {medicamentos
+                    .filter(m => m.nombre_comercial.toLowerCase().includes(searchMed.toLowerCase()) || m.laboratorio.toLowerCase().includes(searchMed.toLowerCase()))
+                    .map(m => (
+                    <div 
+                      key={m.id}
+                      className="px-3 py-2 hover:bg-emerald-50 cursor-pointer flex flex-col sm:flex-row sm:items-center justify-between border-b border-gray-50 last:border-0"
+                      onClick={() => {
+                        setLoteData({...loteData, medicamento_id: m.id});
+                        setShowMedSelect(false);
+                        setSearchMed('');
+                      }}
+                    >
+                      <span className="font-medium text-gray-900">{m.nombre_comercial}</span>
+                      <div className="flex items-center gap-1.5 mt-1 sm:mt-0 opacity-75">
+                        <div 
+                          className="w-2.5 h-2.5 rounded-full flex-shrink-0" 
+                          style={{ backgroundColor: laboratoriosMap.get(m.laboratorio) || '#3B82F6' }}
+                        />
+                        <span className="text-xs text-gray-500">{m.laboratorio}</span>
+                      </div>
+                    </div>
+                  ))}
+                  {medicamentos.filter(m => m.nombre_comercial.toLowerCase().includes(searchMed.toLowerCase()) || m.laboratorio.toLowerCase().includes(searchMed.toLowerCase())).length === 0 && (
+                    <div className="px-3 py-4 text-center text-sm text-gray-500">
+                      No se encontraron coincidencias
+                    </div>
+                  )}
+                </div>
+              )}
             </div>
 
             <div>

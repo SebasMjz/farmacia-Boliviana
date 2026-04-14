@@ -52,6 +52,7 @@ export interface Database {
           presentacion: string
           precio_compra: number
           precio_venta: number
+          ubicacion: string | null
           fecha_vencimiento: string | null
           activo: boolean
           created_at: string
@@ -67,6 +68,7 @@ export interface Database {
           presentacion: string
           precio_compra?: number
           precio_venta: number
+          ubicacion?: string | null
           fecha_vencimiento?: string | null
           activo?: boolean
           created_at?: string
@@ -82,6 +84,7 @@ export interface Database {
           presentacion?: string
           precio_compra?: number
           precio_venta?: number
+          ubicacion?: string | null
           fecha_vencimiento?: string | null
           activo?: boolean
           created_at?: string

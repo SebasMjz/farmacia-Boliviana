@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { supabase } from '../lib/supabase';
 import { Database } from '../lib/database.types';
-import { Plus, Edit2, Building2, X, AlertCircle, Trash2 } from 'lucide-react';
+import { Plus, Edit2, Building2, X, AlertCircle, Trash2, Power } from 'lucide-react';
 
 type Laboratorio = Database['public']['Tables']['laboratorios']['Row'];
 type LaboratorioInsert = Database['public']['Tables']['laboratorios']['Insert'];
@@ -114,14 +114,12 @@ export default function Laboratorios() {
     }
   };
 
-  const handleDelete = async (laboratorio: Laboratorio) => {
-    const accion = laboratorio.activo ? 'desactivar' : 'activar';
-    if (!confirm(`¿Seguro que deseas ${accion} este laboratorio?`)) return;
+  const handleToggleActivo = async (laboratorio: Laboratorio) => {
     try {
       const updateData: LaboratorioUpdate = { activo: !laboratorio.activo };
       const { error } = await supabase
         .from('laboratorios')
-        // @ts-ignore - Supabase type inference issue
+        // @ts-ignore
         .update(updateData)
         .eq('id', laboratorio.id);
 
@@ -130,6 +128,26 @@ export default function Laboratorios() {
     } catch (error) {
       console.error('Error al cambiar estado del laboratorio:', error);
       alert('No se pudo actualizar el laboratorio');
+    }
+  };
+
+  const handleDelete = async (laboratorio: Laboratorio) => {
+    if (!confirm(`¿Seguro que deseas eliminar permanentemente este laboratorio?`)) return;
+    try {
+      const { error } = await supabase
+        .from('laboratorios')
+        .delete()
+        .eq('id', laboratorio.id);
+
+      if (error) throw error;
+      loadLaboratorios();
+    } catch (err: any) {
+      console.error('Error al eliminar laboratorio:', err);
+      if (err?.code === '23503' || err?.message?.includes('foreign key constraint')) {
+        alert('No se puede eliminar porque algunos medicamentos ya están usando este laboratorio.');
+      } else {
+        alert('Error al eliminar el laboratorio.');
+      }
     }
   };
 
@@ -302,13 +320,20 @@ export default function Laboratorios() {
                           <Edit2 className="w-4 h-4" />
                         </button>
                         <button
-                          onClick={() => handleDelete(lab)}
+                          onClick={() => handleToggleActivo(lab)}
                           className={`p-1 rounded transition-colors ${
                             lab.activo
-                              ? 'text-red-600 hover:bg-red-50'
+                              ? 'text-amber-600 hover:bg-amber-50'
                               : 'text-emerald-600 hover:bg-emerald-50'
                           }`}
                           title={lab.activo ? 'Desactivar' : 'Activar'}
+                        >
+                          <Power className="w-4 h-4" />
+                        </button>
+                        <button
+                          onClick={() => handleDelete(lab)}
+                          className="p-1 text-red-600 hover:bg-red-50 rounded transition-colors"
+                          title="Eliminar Permanente"
                         >
                           <Trash2 className="w-4 h-4" />
                         </button>

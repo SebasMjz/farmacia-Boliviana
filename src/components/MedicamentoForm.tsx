@@ -32,13 +32,16 @@ export default function MedicamentoForm({ medicamento, onClose }: MedicamentoFor
     laboratorio: medicamento?.laboratorio || '',
     categoria: medicamento?.categoria || '',
     presentacion: medicamento?.presentacion || '',
+    ubicacion: medicamento?.ubicacion || '',
     stock_minimo: medicamento?.stock_minimo || 10,
   });
   const [categoriasDisponibles, setCategoriasDisponibles] = useState<Categoria[]>([]);
+  const [presentacionesDisponibles, setPresentacionesDisponibles] = useState<Categoria[]>([]);
   const [selectedCategorias, setSelectedCategorias] = useState<string[]>([]);
   const [nuevaCategoria, setNuevaCategoria] = useState('');
+  const [filtroCategoria, setFiltroCategoria] = useState('');
   const [laboratoriosDisponibles, setLaboratoriosDisponibles] = useState<{id: string, nombre: string}[]>([]);
-  const listaCategorias = categoriasDisponibles as Categoria[];
+  const listaCategorias = categoriasDisponibles.filter(cat => cat.nombre.toLowerCase().includes(filtroCategoria.toLowerCase())) as Categoria[];
 
   useEffect(() => {
     loadCategorias();
@@ -70,8 +73,9 @@ export default function MedicamentoForm({ medicamento, onClose }: MedicamentoFor
         .order('nombre');
 
       if (error) throw error;
-      const categoriasData = (data as Categoria[] | null) ?? [];
-      setCategoriasDisponibles(categoriasData);
+      const allCategorias = (data as Categoria[] | null) ?? [];
+      setCategoriasDisponibles(allCategorias.filter(c => c.tipo !== 'presentacion'));
+      setPresentacionesDisponibles(allCategorias.filter(c => c.tipo === 'presentacion'));
     } catch (err) {
       console.error('Error al cargar categorías:', err);
     }
@@ -215,19 +219,16 @@ export default function MedicamentoForm({ medicamento, onClose }: MedicamentoFor
     }
   };
 
-  const presentaciones = [
-    'Tabletas',
-    'Cápsulas',
-    'Jarabe',
-    'Suspensión',
-    'Crema',
-    'Gel',
-    'Pomada',
-    'Inyectable',
-    'Gotas',
-    'Spray',
-    'Otro'
-  ];
+  const presentacionesList = Array.from(new Set([
+    ...(presentacionesDisponibles.length > 0 
+      ? presentacionesDisponibles.map(p => p.nombre)
+      : [
+          'Tabletas', 'Cápsulas', 'Jarabe', 'Suspensión', 'Crema', 
+          'Gel', 'Pomada', 'Inyectable', 'Gotas', 'Spray', 'Otro'
+        ]
+    ),
+    ...(formData.presentacion ? [formData.presentacion] : [])
+  ]));
 
   return (
     <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
@@ -281,26 +282,39 @@ export default function MedicamentoForm({ medicamento, onClose }: MedicamentoFor
 
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-2">
-              Laboratorio *
+              Laboratorio * (Escriba para buscar)
             </label>
-            <select
+            <input
+              type="text"
               name="laboratorio"
               value={formData.laboratorio}
               onChange={handleChange}
+              list="laboratorios-list"
               className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-transparent"
+              placeholder="Seleccione o escriba un laboratorio..."
               required
-            >
-              <option value="">Seleccione un laboratorio...</option>
+              autoComplete="off"
+            />
+            <datalist id="laboratorios-list">
               {laboratoriosDisponibles.map(lab => (
-                <option key={lab.id} value={lab.nombre}>{lab.nombre}</option>
+                <option key={lab.id} value={lab.nombre} />
               ))}
-            </select>
+            </datalist>
           </div>
 
           <div className="md:col-span-2">
-            <label className="block text-sm font-medium text-gray-700 mb-2">
-              Categorías (puedes seleccionar varias)
-            </label>
+            <div className="flex items-center justify-between mb-2">
+              <label className="block text-sm font-medium text-gray-700">
+                Categorías (puedes seleccionar varias)
+              </label>
+              <input
+                type="text"
+                placeholder="Buscar categoría..."
+                value={filtroCategoria}
+                onChange={(e) => setFiltroCategoria(e.target.value)}
+                className="px-2 py-1 text-sm border border-gray-300 rounded focus:ring-2 focus:ring-emerald-500"
+              />
+            </div>
             <div className="grid grid-cols-2 md:grid-cols-3 gap-2 border border-gray-200 rounded-lg p-3 max-h-48 overflow-y-auto">
               {listaCategorias.map(cat => {
                 const checked = selectedCategorias.includes(cat.id);
@@ -352,10 +366,25 @@ export default function MedicamentoForm({ medicamento, onClose }: MedicamentoFor
               required
             >
               <option value="">Seleccione...</option>
-              {presentaciones.map(pres => (
+              {presentacionesList.map(pres => (
                 <option key={pres} value={pres}>{pres}</option>
               ))}
             </select>
+          </div>
+          
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-2">
+              Ubicación
+            </label>
+            <input
+              type="text"
+              name="ubicacion"
+              value={formData.ubicacion || ''}
+              onChange={handleChange}
+              className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-transparent"
+              placeholder="Ej: Estante A-2, Cajón 4"
+            />
+            <p className="text-xs text-gray-500 mt-1">Ubicación física en la farmacia</p>
           </div>
 
           <div>

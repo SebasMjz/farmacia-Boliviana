@@ -7,9 +7,12 @@ import {
   Plus,
   Edit2,
   Trash2,
-  Filter
+  Filter,
+  Layers,
+  Settings
 } from 'lucide-react';
 import MedicamentoForm from '../components/MedicamentoForm';
+import GestorListas from '../components/GestorListas';
 
 type Medicamento = Database['public']['Tables']['medicamentos']['Row'];
 type Categoria = Database['public']['Tables']['categorias']['Row'];
@@ -26,6 +29,8 @@ export default function Medicamentos() {
   const [loading, setLoading] = useState(true);
   const [showForm, setShowForm] = useState(false);
   const [editingMedicamento, setEditingMedicamento] = useState<Medicamento | null>(null);
+  const [showAdminCategorias, setShowAdminCategorias] = useState(false);
+  const [showAdminPresentaciones, setShowAdminPresentaciones] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
   const [filterLaboratorio, setFilterLaboratorio] = useState('');
   const [filterCategoria, setFilterCategoria] = useState('');
@@ -156,18 +161,42 @@ export default function Medicamentos() {
     );
   }
 
+  if (showAdminCategorias) {
+    return <GestorListas tipo="categoria" onClose={() => { setShowAdminCategorias(false); loadMedicamentos(); }} />;
+  }
+
+  if (showAdminPresentaciones) {
+    return <GestorListas tipo="presentacion" onClose={() => { setShowAdminPresentaciones(false); loadMedicamentos(); }} />;
+  }
+
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <h1 className="text-2xl font-bold text-gray-900">Medicamentos</h1>
         {(usuario?.rol === 'admin' || usuario?.rol === 'empleado') && (
-          <button
-            onClick={() => setShowForm(true)}
-            className="flex items-center gap-2 bg-emerald-600 text-white px-4 py-2 rounded-lg hover:bg-emerald-700 transition-colors"
-          >
-            <Plus className="w-5 h-5" />
-            Nuevo Medicamento
-          </button>
+          <div className="flex items-center gap-2 flex-wrap">
+            <button
+              onClick={() => setShowAdminCategorias(true)}
+              className="flex items-center gap-2 bg-white border border-gray-300 text-gray-700 px-3 py-2 rounded-lg hover:bg-gray-50 transition-colors"
+            >
+              <Layers className="w-5 h-5" />
+              <span className="hidden sm:inline">Administrar Categorías</span>
+            </button>
+            <button
+              onClick={() => setShowAdminPresentaciones(true)}
+              className="flex items-center gap-2 bg-white border border-gray-300 text-gray-700 px-3 py-2 rounded-lg hover:bg-gray-50 transition-colors"
+            >
+              <Settings className="w-5 h-5" />
+              <span className="hidden sm:inline">Administrar Presentaciones</span>
+            </button>
+            <button
+              onClick={() => setShowForm(true)}
+              className="flex items-center gap-2 bg-emerald-600 text-white px-4 py-2 rounded-lg hover:bg-emerald-700 transition-colors"
+            >
+              <Plus className="w-5 h-5" />
+              Nuevo Medicamento
+            </button>
+          </div>
         )}
       </div>
 
@@ -258,6 +287,7 @@ export default function Medicamentos() {
                 <th className="text-left py-3 px-4 text-sm font-medium text-gray-700">Laboratorio</th>
                 <th className="text-left py-3 px-4 text-sm font-medium text-gray-700">Categoría</th>
                 <th className="text-left py-3 px-4 text-sm font-medium text-gray-700">Presentación</th>
+                <th className="text-left py-3 px-4 text-sm font-medium text-gray-700">Ubicación</th>
                 {usuario?.rol === 'admin' && (
                   <th className="text-center py-3 px-4 text-sm font-medium text-gray-700">Acciones</th>
                 )}
@@ -306,6 +336,15 @@ export default function Medicamentos() {
                       )}
                     </td>
                     <td className="py-3 px-4 text-gray-700">{medicamento.presentacion}</td>
+                    <td className="py-3 px-4 text-gray-700">
+                      {medicamento.ubicacion ? (
+                        <span className="text-xs bg-gray-100 text-gray-600 px-2 py-1 rounded">
+                          {medicamento.ubicacion}
+                        </span>
+                      ) : (
+                        <span className="text-xs text-gray-400">Sin ubicar</span>
+                      )}
+                    </td>
                     {usuario?.rol === 'admin' && (
                       <td className="py-3 px-4">
                         <div className="flex items-center justify-center gap-2">
